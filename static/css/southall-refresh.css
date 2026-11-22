@@ -276,7 +276,29 @@
 }
 
 .ss-data-card {
-  border-left: 4px solid #c99a0a;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border-top: 4px solid #c99a0a;
+}
+
+.ss-data-thumb {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1200 / 630;
+  object-fit: cover;
+  object-position: top;
+  margin: 0;
+  border-bottom: 1px solid rgba(127, 127, 127, 0.3);
+  background: rgba(127, 127, 127, 0.12);
+}
+
+.ss-data-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1rem 1.15rem 1.15rem;
 }
 
 .ss-data-card strong::after {
