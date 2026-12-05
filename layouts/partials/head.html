@@ -125,4 +125,10 @@
   <meta name="twitter:creator" content="@DvdMrsdn">
   <meta name="twitter:site" content="@DvdMrsdn">
 
+  {{/* Visitor stats: GoatCounter, no cookies. Code set in plugin settings. */}}
+  {{ $gc := .Site.Params.goatcounter | default "southallstories" }}
+  {{ if $gc }}
+  <script data-goatcounter="https://{{ $gc }}.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+  {{ end }}
+
 </head>

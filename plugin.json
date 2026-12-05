@@ -1,6 +1,13 @@
 {
-  "version": "0.3.3",
-  "title": "Southall Stories overrides (test candidate)",
-  "description": "Test-only Micro.blog overrides candidate; install on davidmarsden-test, not production.",
-  "includes": []
+  "version": "0.3.4",
+  "title": "Southall Stories overrides",
+  "description": "Layout, footer and analytics overrides for southallstories.uk.",
+  "includes": [],
+  "fields": [
+    {
+      "field": "params.goatcounter",
+      "label": "GoatCounter code",
+      "placeholder": "southallstories"
+    }
+  ]
 }
