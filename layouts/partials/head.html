@@ -131,4 +131,9 @@
   <script data-goatcounter="https://{{ $gc }}.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
   {{ end }}
 
+  {{ $um := .Site.Params.umami | default "051f5345-59a2-432c-b372-483525fb2117" }}
+  {{ if $um }}
+  <script defer src="https://cloud.umami.is/script.js" data-website-id="{{ $um }}"></script>
+  {{ end }}
+
 </head>
