@@ -1,5 +1,5 @@
 {
-  "version": "0.3.5",
+  "version": "0.3.6",
   "title": "Southall Stories overrides",
   "description": "Layout, footer and analytics overrides for southallstories.uk.",
   "includes": [],
@@ -8,11 +8,6 @@
       "field": "params.goatcounter",
       "label": "GoatCounter code",
       "placeholder": "southallstories"
-    },
-    {
-      "field": "params.umami",
-      "label": "Umami website ID",
-      "placeholder": "051f5345-59a2-432c-b372-483525fb2117"
     }
   ]
 }
