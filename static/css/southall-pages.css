@@ -162,6 +162,12 @@
   margin: 0;
 }
 
+.ss-site-credits .ss-site-standards {
+  margin-bottom: 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
 .ss-site-credits a {
   color: inherit;
   text-decoration-color: currentColor;
