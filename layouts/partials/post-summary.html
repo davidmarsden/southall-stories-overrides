@@ -1,0 +1,16 @@
+{{- /*
+  Post summary for cards and lists.
+  Uses the summary set in Micro.blog's post editor (front matter `summary`).
+  If there is none and fallback is true, uses the opening of the post.
+  Call: partial "post-summary.html" (dict "page" . "len" 180 "fallback" true)
+*/ -}}
+{{- $p := .page -}}
+{{- $n := .len | default 200 -}}
+{{- $s := "" -}}
+{{- with $p.Params.summary -}}
+  {{- $s = trim (. | plainify | htmlUnescape) " \n\t" -}}
+{{- end -}}
+{{- if and (eq $s "") .fallback -}}
+  {{- $s = $p.Plain | htmlUnescape -}}
+{{- end -}}
+{{- if ne $s "" -}}{{ $s | truncate $n }}{{- end -}}

@@ -25,7 +25,7 @@
         <p class="ss-story-category">{{ index . 0 }}</p>
         {{ end }}
         <h2 id="ss-lead-heading"><a href="{{ $lead.Permalink }}">{{ if $lead.Title }}{{ $lead.Title }}{{ else }}{{ $lead.Plain | htmlUnescape | truncate 90 }}{{ end }}</a></h2>
-        <p class="ss-deck">{{ $lead.Plain | htmlUnescape | truncate 260 }}</p>
+        <p class="ss-deck">{{ partial "post-summary.html" (dict "page" $lead "len" 320 "fallback" true) }}</p>
         <p class="ss-story-meta"><time datetime="{{ $lead.Date.Format "2006-01-02" }}">{{ $lead.Date.Format "2 January 2006" }}</time></p>
         <p class="ss-read-link"><a href="{{ $lead.Permalink }}">Read the story →</a></p>
       </div>
@@ -51,7 +51,7 @@
         <div class="ss-story-card-copy">
           {{ with .Params.categories }}<p class="ss-story-category">{{ index . 0 }}</p>{{ end }}
           <h3><a href="{{ .Permalink }}">{{ if .Title }}{{ .Title }}{{ else }}{{ .Plain | htmlUnescape | truncate 72 }}{{ end }}</a></h3>
-          <p>{{ .Plain | htmlUnescape | truncate 145 }}</p>
+          <p>{{ partial "post-summary.html" (dict "page" . "len" 180 "fallback" true) }}</p>
           <p class="ss-story-meta"><time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 Jan 2006" }}</time></p>
         </div>
       </article>

@@ -36,6 +36,7 @@
       <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 Jan" }}</time>
       <div>
         <h3><a href="{{ .RelPermalink }}">{{ if .Title }}{{ .Title }}{{ else }}Untitled post{{ end }}</a></h3>
+        {{ with partial "post-summary.html" (dict "page" . "len" 260) }}<p class="ss-archive-summary">{{ . }}</p>{{ end }}
         {{ with .Params.categories }}
           <p class="ss-archive-cats">
             {{ range $i, $cat := first 3 . }}{{ if $i }} · {{ end }}<a href="{{ printf "/categories/%s/" ($cat | urlize) }}">{{ $cat }}</a>{{ end }}{{ if gt (len .) 3 }} <span class="ss-archive-more">+{{ sub (len .) 3 }} more</span>{{ end }}
