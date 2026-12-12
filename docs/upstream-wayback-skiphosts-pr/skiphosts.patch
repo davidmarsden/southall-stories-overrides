@@ -1,0 +1,197 @@
+diff --git a/README.md b/README.md
+index a91f078..30ffb02 100644
+--- a/README.md
++++ b/README.md
+@@ -12,6 +12,8 @@ Every external link on the page gets a lightweight network request (`fetch` with
+ 
+ If a server responds at all, the link is considered alive and left untouched.
+ 
++Some hosts refuse cross-origin requests from other origins as a matter of policy. A `no-cors` fetch to them rejects even though the page is perfectly alive, which would otherwise be read as "broken". Those hosts are skipped entirely — see **Skipped hosts** below.
++
+ ### Phase 2 — Archive lookup (broken links only)
+ 
+ For links where the server did *not* respond (DNS failure, connection refused, timeout, SSL error), the plugin queries the Wayback Machine's [Availability API](https://archive.org/help/wayback_api.php) to find an archived snapshot.
+@@ -61,8 +63,41 @@ After installing, go to **Plug-ins** → **Wayback Link Preserver** to configure
+ | **Liveness cache (days)** | `1` | How long liveness results are cached. Lower = more responsive to sites coming back. |
+ | **Max links per page** | `30` | Cap on unique URLs to check per page load. |
+ | **Liveness timeout (ms)** | `8000` | How long to wait for a server to respond before declaring it broken. |
++| **Additional hosts to skip** | *(empty)* | Comma-separated hosts never checked, on top of the built-in list. Matches subdomains too. |
+ | **Disable plugin** | `false` | Toggle the plugin off without uninstalling it. |
+ 
++## Skipped hosts
++
++Liveness is inferred from whether a `fetch` rejects. That is a good proxy for an expired domain or a dead server, but it cannot tell those apart from a host that simply refuses cross-origin requests. Several large sites do refuse, so the probe rejects for them while their pages load perfectly well in a browser — and because those pages are rarely archived, the plugin finds no snapshot and shows a strikethrough and a broken-link badge on a working link.
++
++These hosts are therefore never checked. They are not probed, not marked, and not looked up against the Wayback Machine:
++
++```
++x.com          twitter.com    facebook.com   instagram.com
++threads.net    linkedin.com   reddit.com     bsky.app
++```
++
++Matching covers the host and any subdomain, on a dot boundary, so `www.x.com` and `mobile.twitter.com` are skipped while `notx.com` and `x.com.example.net` are not.
++
++To skip more hosts, add them in the plugin settings as a comma-separated list:
++
++```
++whatdotheyknow.com, intranet.example.org
++```
++
++Entries are added to the built-in list, not substituted for it. A scheme, path or leading dot is tolerated, so `https://example.com/foo` and `.example.com` both work.
++
++Sites not using Micro.blog's settings can set the same thing directly, and may also replace the built-in list rather than extend it:
++
++```html
++<script>
++window.WaybackLinkPreserver = {
++  skipHosts: ["example.com", "intranet.example.org"],
++  skipDefaultHosts: true   // optional: start from an empty list
++};
++</script>
++```
++
+ ## Architecture
+ 
+ ### Two-phase, pure client-side — no server required
+diff --git a/config.json b/config.json
+index e89e3de..1264b67 100644
+--- a/config.json
++++ b/config.json
+@@ -4,6 +4,7 @@
+     "wlp_liveness_cache_days": "1",
+     "wlp_max_links": "30",
+     "wlp_liveness_timeout": "8000",
++    "wlp_skip_hosts": "",
+     "wlp_disabled": false
+   }
+ }
+diff --git a/layouts/partials/wayback-link-preserver.html b/layouts/partials/wayback-link-preserver.html
+index cbc048f..d44967c 100644
+--- a/layouts/partials/wayback-link-preserver.html
++++ b/layouts/partials/wayback-link-preserver.html
+@@ -9,7 +9,8 @@ window.WaybackLinkPreserver = {
+   cacheDays: parseInt({{ .Site.Params.wlp_cache_days | default "7" | jsonify }}, 10) || 7,
+   livenessCacheDays: parseInt({{ .Site.Params.wlp_liveness_cache_days | default "1" | jsonify }}, 10) || 1,
+   maxLinksPerPage: parseInt({{ .Site.Params.wlp_max_links | default "30" | jsonify }}, 10) || 30,
+-  livenessTimeout: parseInt({{ .Site.Params.wlp_liveness_timeout | default "8000" | jsonify }}, 10) || 8000
++  livenessTimeout: parseInt({{ .Site.Params.wlp_liveness_timeout | default "8000" | jsonify }}, 10) || 8000,
++  skipHosts: {{ .Site.Params.wlp_skip_hosts | default "" | jsonify }}
+ };
+ </script>
+ <script src="/js/wayback-link-preserver.js" defer></script>
+diff --git a/plugin.json b/plugin.json
+index f26ffae..b2cbd4e 100644
+--- a/plugin.json
++++ b/plugin.json
+@@ -31,6 +31,12 @@
+       "placeholder": "8000",
+       "type": "string"
+     },
++    {
++      "field": "params.wlp_skip_hosts",
++      "label": "Additional hosts to skip (comma separated)",
++      "placeholder": "whatdotheyknow.com, example.com",
++      "type": "string"
++    },
+     {
+       "field": "params.wlp_disabled",
+       "label": "Disable plugin",
+diff --git a/static/js/wayback-link-preserver.js b/static/js/wayback-link-preserver.js
+index fe3af69..f4dabef 100644
+--- a/static/js/wayback-link-preserver.js
++++ b/static/js/wayback-link-preserver.js
+@@ -34,6 +34,68 @@
+ 
+   var userConfig = window.WaybackLinkPreserver || {};
+ 
++  /**
++   * Hosts that are never checked for liveness.
++   *
++   * The liveness probe treats a rejected `fetch` as evidence that a server is
++   * gone. Some sites refuse cross-origin requests from other origins as a
++   * matter of policy, so the probe rejects for them even when the page is
++   * perfectly alive. Because their pages are also rarely archived, the result
++   * is a strikethrough and a broken-link badge on a working link.
++   *
++   * These are skipped entirely: never probed, never marked, never queried
++   * against the Wayback Machine.
++   */
++  var DEFAULT_SKIP_HOSTS = [
++    "x.com",
++    "twitter.com",
++    "facebook.com",
++    "instagram.com",
++    "threads.net",
++    "linkedin.com",
++    "reddit.com",
++    "bsky.app",
++  ];
++
++  /** Accept an array, or a string separated by commas and/or whitespace. */
++  function parseHostList(value) {
++    if (!value) return [];
++    if (Object.prototype.toString.call(value) === "[object Array]") return value;
++    return String(value).split(/[\s,]+/);
++  }
++
++  /**
++   * Lower-case each entry, tolerate a pasted scheme, path or leading dot,
++   * and drop blanks and duplicates.
++   */
++  function normalizeHosts(list) {
++    var out = [];
++    for (var i = 0; i < list.length; i++) {
++      var host = String(list[i]).trim().toLowerCase();
++      host = host
++        .replace(/^[a-z][a-z0-9+.-]*:\/\//, "")
++        .replace(/\/.*$/, "")
++        .replace(/^\.+/, "");
++      if (host && out.indexOf(host) === -1) out.push(host);
++    }
++    return out;
++  }
++
++  /** True if `hostname` is, or is a subdomain of, any entry in `list`. */
++  function hostMatches(hostname, list) {
++    for (var i = 0; i < list.length; i++) {
++      if (hostname === list[i]) return true;
++      var suffix = "." + list[i];
++      if (
++        hostname.length > suffix.length &&
++        hostname.indexOf(suffix, hostname.length - suffix.length) !== -1
++      ) {
++        return true;
++      }
++    }
++    return false;
++  }
++
+   var config = {
+     /** CSS selector for containers that hold post content. */
+     contentSelector:
+@@ -60,6 +122,17 @@
+ 
+     /** JSONP request timeout in ms. */
+     jsonpTimeout: userConfig.jsonpTimeout || 10000,
++
++    /**
++     * Hosts never checked, matching the host itself and any subdomain.
++     * User entries are added to DEFAULT_SKIP_HOSTS rather than replacing it.
++     * Set `skipDefaultHosts: true` to start from an empty list instead.
++     */
++    skipHosts: normalizeHosts(
++      (userConfig.skipDefaultHosts ? [] : DEFAULT_SKIP_HOSTS).concat(
++        parseHostList(userConfig.skipHosts)
++      )
++    ),
+   };
+ 
+   // ---------------------------------------------------------------------------
+@@ -369,6 +442,7 @@
+           parsed.hostname.endsWith(".archive.org")
+         )
+           continue;
++        if (hostMatches(parsed.hostname, config.skipHosts)) continue;
+         if (a.getAttribute("href").indexOf("mailto:") === 0) continue;
+ 
+         var href = parsed.href;
