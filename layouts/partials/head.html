@@ -63,6 +63,9 @@
   {{ range .Site.Params.plugins_css }}<link rel="stylesheet" href="{{ . }}" />{{ end }}
   {{ range $filename := .Site.Params.plugins_html }}{{ partial $filename $ }}{{ end }}
 
+  {{/* Loaded after plugins_css so site fixes win on cascade order. */}}
+  <link rel="stylesheet" href="{{ "css/southall-link-fixes.css" | relURL }}?{{ .Site.Params.theme_seconds }}">
+
   {{ $tagline := "Recording what happens to Southall — and who is responsible." }}
   {{ $siteDesc := "Digging the dirt, unearthing the truth. Independent local journalism from Southall and across Ealing." }}
 
