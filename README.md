@@ -1,15 +1,25 @@
 # Southall Stories overrides
 
-Micro.blog plugin candidate for Southall Stories, layered on the Microwave base theme.
+Micro.blog plugin for Southall Stories, layered on the Microwave base theme.
 
-**Status: test candidate.** See `docs/production-checklist.md` for what is confirmed and what remains. The existing custom theme remains authoritative until a test blog build passes. This repository contains the selected editorial layouts, mobile navigation and Southall styles. Some dependencies, including archive templates and inherited partials, require verification.
+**Status: live on southallstories.uk** (version 0.3.7, confirmed working on 12 December 2026). It provides the editorial layouts, homepage, archive, mobile navigation and Southall styles. `docs/production-checklist.md` records the November 2026 migration from the old custom theme and is kept for reference.
 
-## Test procedure
+## Making changes
 
-1. On `davidmarsden-test`, retain an export and note the current theme/plugin configuration.
-2. Install this repository as a Micro.blog plugin using the GitHub repository URL, with Microwave selected as the base theme.
-3. Rebuild and inspect logs. Verify homepage, article, category, archive, search, mobile navigation, social metadata and light/dark colours.
-4. If broken, disable the plugin and restore the original test configuration. Do not enable it on southallstories.uk yet.
+1. Work on a branch and bump `version` in `plugin.json`.
+2. If the change is large, try it on `davidmarsden-test` first: install the plugin from this repository's GitHub URL, with Microwave as the base theme, rebuild and check the build log.
+3. Merge to `main`. Micro.blog installs the plugin from `main`, so a merge reaches the live site at its next plugin update and rebuild.
+4. Check the homepage, an article, a category page, the archive and search, at desktop and phone width, in light and dark mode. To roll back, revert the commit on `main` and rebuild.
+
+## Post summaries
+
+Each post's summary (the Summary field in Micro.blog's post editor, stored as `summary` in the post's front matter) is shown in three places, through `layouts/partials/post-summary.html`:
+
+- the homepage lead story (up to 320 characters) and "Latest stories" cards (up to 180), falling back to the opening of the post when there is no summary;
+- the archive (`/archive/`), under each headline (up to 260 characters), only when a summary is set;
+- social link previews and the page description, through `layouts/partials/head.html`.
+
+To change the lengths or the fallback, edit the `partial "post-summary.html"` calls in `layouts/index.html` and the two `list.archivehtml.html` templates. Archive summary styling is `.ss-archive-summary` in `static/css/southall-browse.css`.
 
 ## Data pages
 
