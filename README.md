@@ -37,6 +37,13 @@ of policy — X, WhatDoTheyKnow, Facebook and others — reject it while being p
 because their pages are rarely archived the plugin finds no snapshot and marks the link broken.
 The plugin has no host exclusion setting, so the fix lives here.
 
+A fix for the cause has been proposed upstream — a `skipHosts` option that stops the plugin
+probing those hosts at all: https://github.com/gunnarr/wayback-link-preserver/pull/1 (opened
+12 December 2026). The patch, its tests and the PR text are in
+`docs/upstream-wayback-skiphosts-pr/`. **Keep this CSS until that lands in a released version
+of the plugin, then delete the file and its `<link>` in `layouts/partials/head.html`.** If the
+PR is rejected, the CSS stays for good and this note should say so.
+
 The list is deliberately narrow: only hosts known to refuse cross-origin requests. Genuine link rot
 is still marked everywhere else, and the green "View archived copy" badge is never suppressed,
 because that only appears when a snapshot really exists. To add a host, add it to **both** blocks
