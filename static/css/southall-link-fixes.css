@@ -1,0 +1,60 @@
+/* ==========================================================================
+   Southall Stories — link fixes
+   Loaded last, after third-party plugin CSS, so it wins on cascade order.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Wayback Link Preserver: suppress false "broken link" marks
+
+   The plugin decides a link is dead by running fetch(url, {mode: "no-cors"})
+   and treating a rejected promise as proof the server is gone. Several hosts
+   refuse cross-origin requests from other sites as a matter of policy, so the
+   fetch rejects even though the page is perfectly alive. The plugin then looks
+   for a Wayback snapshot; these hosts are rarely archived, so none is found,
+   and the link gets:
+
+       a.wlp-broken { text-decoration-line: underline line-through; }
+
+   plus a red broken-link badge inserted immediately after it. The result is
+   that working citations appear struck through to the reader.
+
+   The plugin exposes no host exclusion setting (only cache durations, a link
+   cap, a timeout and an on/off switch), so this is fixed here in CSS.
+
+   Scope is deliberately narrow. Only the hosts known to refuse cross-origin
+   requests are neutralised. Genuine link rot anywhere else is still marked,
+   and the green "View archived copy" badge is untouched everywhere, because
+   that one only appears when a snapshot really exists.
+
+   If a host is added here, add it to both blocks below.
+   -------------------------------------------------------------------------- */
+
+a.wlp-broken[href^="https://x.com/"],
+a.wlp-broken[href^="https://twitter.com/"],
+a.wlp-broken[href^="https://www.whatdotheyknow.com/"],
+a.wlp-broken[href^="https://whatdotheyknow.com/"],
+a.wlp-broken[href^="https://www.facebook.com/"],
+a.wlp-broken[href^="https://www.instagram.com/"],
+a.wlp-broken[href^="https://www.linkedin.com/"],
+a.wlp-broken[href^="https://www.reddit.com/"],
+a.wlp-broken[href^="https://bsky.app/"] {
+  text-decoration-line: underline !important;
+  text-decoration-style: solid !important;
+  text-decoration-color: inherit !important;
+}
+
+/* The badge is inserted as the link's immediate next sibling
+   (link.parentNode.insertBefore(badge, link.nextSibling)), so the adjacent
+   sibling combinator reaches exactly the badge belonging to that link. */
+
+a.wlp-broken[href^="https://x.com/"] + .wlp-broken-badge,
+a.wlp-broken[href^="https://twitter.com/"] + .wlp-broken-badge,
+a.wlp-broken[href^="https://www.whatdotheyknow.com/"] + .wlp-broken-badge,
+a.wlp-broken[href^="https://whatdotheyknow.com/"] + .wlp-broken-badge,
+a.wlp-broken[href^="https://www.facebook.com/"] + .wlp-broken-badge,
+a.wlp-broken[href^="https://www.instagram.com/"] + .wlp-broken-badge,
+a.wlp-broken[href^="https://www.linkedin.com/"] + .wlp-broken-badge,
+a.wlp-broken[href^="https://www.reddit.com/"] + .wlp-broken-badge,
+a.wlp-broken[href^="https://bsky.app/"] + .wlp-broken-badge {
+  display: none !important;
+}
