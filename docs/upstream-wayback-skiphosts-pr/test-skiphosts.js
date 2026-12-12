@@ -43,5 +43,14 @@ is(hostMatches("notx.com", list), false, "suffix must be on a dot boundary");
 is(hostMatches("x.com.evil.net", list), false, "host embedded in another domain");
 is(hostMatches("fakex.com", list), false, "no bare substring match");
 
+// Internationalized domains must canonicalize to the punycode form that
+// collectLinks() reads from new URL(a.href).hostname.
+is(normalizeHosts(["münich.example"])[0], "xn--mnich-kva.example", "IDN to punycode");
+is(normalizeHosts(["xn--mnich-kva.example"])[0], "xn--mnich-kva.example", "punycode unchanged");
+is(hostMatches("xn--mnich-kva.example", normalizeHosts(["münich.example"])), true, "IDN matches");
+is(hostMatches("www.xn--mnich-kva.example", normalizeHosts(["MÜNICH.example"])), true, "IDN subdomain, mixed case");
+is(normalizeHosts(["example.com:8080"])[0], "example.com", "port stripped");
+is(normalizeHosts(["not a host!!"]).length, 1, "unparseable entry kept, not dropped");
+
 console.log(fail ? "\n" + fail + " FAILURE(S)" : "\nall assertions passed");
 process.exit(fail ? 1 : 0);

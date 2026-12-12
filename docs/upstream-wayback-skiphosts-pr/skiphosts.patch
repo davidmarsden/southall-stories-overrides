@@ -1,3 +1,33 @@
+From 924e6add472eeec4ba991d826fc44fbe55ae6b0d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 12 Dec 2026 12:35:13 +0000
+Subject: [PATCH 1/2] Add a skipHosts option for hosts that refuse cross-origin
+ requests
+
+The liveness probe treats a rejected fetch as evidence the server is gone.
+That also happens when a host refuses cross-origin requests as a matter of
+policy, so links to live pages on X, Facebook, LinkedIn and others are
+marked broken and struck through.
+
+Adds a skipHosts list of hosts that are never probed, never marked and never
+queried against the Wayback Machine, with a default list of hosts known to
+refuse cross-origin requests, a Micro.blog setting to extend it, and
+skipDefaultHosts for direct users who want to start from empty. Matching
+covers the host and any subdomain on a dot boundary.
+
+One continue in collectLinks does the work, so skipped links cost no
+requests. Written in the same ES5 style as the surrounding file.
+
+Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01TCWQ3TBT22oWTB1ifeRhae
+---
+ README.md                                    | 35 +++++++++
+ config.json                                  |  1 +
+ layouts/partials/wayback-link-preserver.html |  3 +-
+ plugin.json                                  |  6 ++
+ static/js/wayback-link-preserver.js          | 74 ++++++++++++++++++++
+ 5 files changed, 118 insertions(+), 1 deletion(-)
+
 diff --git a/README.md b/README.md
 index a91f078..30ffb02 100644
 --- a/README.md
@@ -195,3 +225,70 @@ index fe3af69..f4dabef 100644
          if (a.getAttribute("href").indexOf("mailto:") === 0) continue;
  
          var href = parsed.href;
+-- 
+2.43.0
+
+
+From 385b7df40b7ae8885ed60c566b483a424ae7fa9a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 12 Dec 2026 12:46:43 +0000
+Subject: [PATCH 2/2] Fix double-encoded skipHosts setting and canonicalize IDN
+ entries
+
+jsonify returns template.HTML, which Go's contextual escaper JSON-encodes a
+second time in a script context, so the Micro.blog setting reached the script
+wrapped in literal quotes and never matched a hostname. Mark it safeJS, which
+renders the JSON as written.
+
+normalizeHosts now puts each entry through new URL(...).hostname, the same
+serialization collectLinks() reads hostnames with, so an internationalized
+domain written in Unicode matches its punycode form. Unparseable entries keep
+their cleaned-up value rather than being dropped.
+
+Both found by review on the first commit.
+
+Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01TCWQ3TBT22oWTB1ifeRhae
+---
+ layouts/partials/wayback-link-preserver.html |  2 +-
+ static/js/wayback-link-preserver.js          | 11 +++++++++++
+ 2 files changed, 12 insertions(+), 1 deletion(-)
+
+diff --git a/layouts/partials/wayback-link-preserver.html b/layouts/partials/wayback-link-preserver.html
+index d44967c..57f6453 100644
+--- a/layouts/partials/wayback-link-preserver.html
++++ b/layouts/partials/wayback-link-preserver.html
+@@ -10,7 +10,7 @@ window.WaybackLinkPreserver = {
+   livenessCacheDays: parseInt({{ .Site.Params.wlp_liveness_cache_days | default "1" | jsonify }}, 10) || 1,
+   maxLinksPerPage: parseInt({{ .Site.Params.wlp_max_links | default "30" | jsonify }}, 10) || 30,
+   livenessTimeout: parseInt({{ .Site.Params.wlp_liveness_timeout | default "8000" | jsonify }}, 10) || 8000,
+-  skipHosts: {{ .Site.Params.wlp_skip_hosts | default "" | jsonify }}
++  skipHosts: {{ .Site.Params.wlp_skip_hosts | default "" | jsonify | safeJS }}
+ };
+ </script>
+ <script src="/js/wayback-link-preserver.js" defer></script>
+diff --git a/static/js/wayback-link-preserver.js b/static/js/wayback-link-preserver.js
+index f4dabef..416b3ae 100644
+--- a/static/js/wayback-link-preserver.js
++++ b/static/js/wayback-link-preserver.js
+@@ -76,6 +76,17 @@
+         .replace(/^[a-z][a-z0-9+.-]*:\/\//, "")
+         .replace(/\/.*$/, "")
+         .replace(/^\.+/, "");
++      // collectLinks() reads hostnames from `new URL(a.href).hostname`, which is
++      // always punycode. Put configured entries through the same serialization so
++      // an internationalized domain written in Unicode still matches.
++      if (host) {
++        try {
++          var canonical = new URL("http://" + host).hostname;
++          if (canonical) host = canonical;
++        } catch (e) {
++          // Not parseable as a host; keep the cleaned-up value.
++        }
++      }
+       if (host && out.indexOf(host) === -1) out.push(host);
+     }
+     return out;
+-- 
+2.43.0
+
