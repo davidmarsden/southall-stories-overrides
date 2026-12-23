@@ -109,7 +109,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(17rem, 0.9fr);
   gap: 1.5rem;
-  align-items: stretch;
+  align-items: center;
 }
 
 .ss-lead-image,
@@ -128,9 +128,13 @@
   object-fit: cover;
 }
 
+/* Like the story cards: show the whole lead image, uncropped. */
+.ss-lead-image {
+  aspect-ratio: 16 / 9;
+}
+
 .ss-lead-image img {
-  min-height: 24rem;
-  max-height: 34rem;
+  object-fit: contain;
 }
 
 .ss-lead-copy {
@@ -610,11 +614,6 @@
 @media (max-width: 900px) {
   .ss-lead-story {
     grid-template-columns: 1fr;
-  }
-
-  .ss-lead-image img {
-    min-height: 18rem;
-    max-height: 28rem;
   }
 
   .ss-story-grid {
