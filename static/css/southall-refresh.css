@@ -202,10 +202,21 @@
 }
 
 .ss-story-card {
-  display: grid;
-  grid-template-columns: 9rem minmax(0, 1fr);
-  min-height: 10.5rem;
+  display: flex;
+  flex-direction: column;
   border: 1px solid rgba(127, 127, 127, 0.3);
+}
+
+/* Card previews are mostly wide graphics (charts, wording cards), so show
+   the whole image across the top of the card rather than cropping it into a
+   narrow side column. */
+.ss-story-image {
+  aspect-ratio: 16 / 9;
+  border-bottom: 1px solid rgba(127, 127, 127, 0.2);
+}
+
+.ss-story-image img {
+  object-fit: contain;
 }
 
 .ss-story-card-copy {
@@ -620,10 +631,6 @@
     font-size: clamp(2.35rem, 12vw, 4.3rem);
   }
 
-  .ss-story-card {
-    grid-template-columns: 7.2rem minmax(0, 1fr);
-  }
-
   .ss-beat-grid,
   .ss-home-footer,
   .ss-support-grid,
@@ -655,14 +662,6 @@
 @media (max-width: 460px) {
   .ss-mobile-top .ss-brand-name {
     font-size: 1.45rem;
-  }
-
-  .ss-story-card {
-    grid-template-columns: 1fr;
-  }
-
-  .ss-story-image {
-    aspect-ratio: 16 / 9;
   }
 
   .ss-commons {
